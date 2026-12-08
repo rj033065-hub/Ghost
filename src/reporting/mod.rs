@@ -223,12 +223,7 @@ pub fn render_markdown_report(state: &AppState, llm_summary: &str) -> String {
         );
     } else {
         for (finding, advice) in advice_items {
-            let _ = writeln!(
-                md,
-                "- **{}**: {}",
-                escape_markdown_text(&finding),
-                advice
-            );
+            let _ = writeln!(md, "- **{}**: {}", escape_markdown_text(&finding), advice);
         }
     }
 
@@ -325,7 +320,8 @@ fn build_nmap_xml(state: &AppState) -> String {
         return raw_xmls.join("\n");
     }
 
-    let mut xml = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<nmaprun scanner=\"ghost\">\n");
+    let mut xml =
+        String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<nmaprun scanner=\"ghost\">\n");
     for node in &state.nodes {
         if matches!(
             node.kind,
@@ -504,9 +500,7 @@ fn task_kind_label(kind: TaskKind) -> &'static str {
 }
 
 fn escape_table_cell(raw: &str) -> String {
-    raw.replace('|', "\\|")
-        .replace('\r', " ")
-        .replace('\n', " ")
+    raw.replace('|', "\\|").replace(['\r', '\n'], " ")
 }
 
 fn escape_inline_code(raw: &str) -> String {
@@ -549,8 +543,10 @@ mod tests {
     }
 
     fn sample_state() -> AppState {
-        let mut state = AppState::default();
-        state.compromise_depth = 2;
+        let mut state = AppState {
+            compromise_depth: 2,
+            ..AppState::default()
+        };
 
         let mut root = Node::new("edge-gw.example.com", NodeKind::Domain);
         root.status = NodeStatus::Compromised;

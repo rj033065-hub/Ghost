@@ -88,7 +88,9 @@ impl OllamaClient {
     pub fn suggest_next_steps_prompt(state: &AppState) -> Result<String> {
         let strategy = detect_strategy(state);
         let strategy_guidance = match strategy {
-            Strategy::Windows => "Focus on Windows/SMB tooling such as Impacket (secretsdump, psexec, smbclient).",
+            Strategy::Windows => {
+                "Focus on Windows/SMB tooling such as Impacket (secretsdump, psexec, smbclient)."
+            }
             Strategy::Kubernetes => {
                 "Focus on Kubernetes enumeration tooling such as kubectl and kube-hunter."
             }
@@ -347,10 +349,7 @@ pub async fn generate_actionable_intel(
         let state = shared_state
             .lock()
             .map_err(|error| anyhow!("app state lock poisoned: {error}"))?;
-        (
-            contextualize(&state)?,
-            relevant_context_nodes(&state),
-        )
+        (contextualize(&state)?, relevant_context_nodes(&state))
     };
 
     let response = client.generate(&prompt).await?;
@@ -495,7 +494,9 @@ mod tests {
         let mut open_port = Node::new("192.0.2.10:22", NodeKind::Port);
         open_port.metadata.insert("state".to_owned(), json!("open"));
         let mut closed_port = Node::new("192.0.2.10:80", NodeKind::Port);
-        closed_port.metadata.insert("state".to_owned(), json!("closed"));
+        closed_port
+            .metadata
+            .insert("state".to_owned(), json!("closed"));
         let vulnerability = Node::new("CVE-EXAMPLE", NodeKind::Vuln);
         state.nodes.extend([open_port, closed_port, vulnerability]);
 
@@ -511,9 +512,7 @@ mod tests {
         let node = Node::new("CVE-EXAMPLE", NodeKind::Vuln);
         let response = format!(
             r#"{{"summary":"An exposed vulnerability needs review.","actions":[{{"mitigation":"restrict_exposure","target_id":"{}"}},{{"mitigation":"patch_software","target_id":"{}"}},{{"mitigation":"review_finding","target_id":"{}"}}]}}"#,
-            node.id,
-            node.id,
-            node.id
+            node.id, node.id, node.id
         );
 
         let update = parse_recommendations(&response, &[node]).expect("valid response");
@@ -541,8 +540,10 @@ mod tests {
 
     #[test]
     fn suggest_next_steps_prompt_includes_windows_strategy_for_port_445() {
-        let mut state = AppState::default();
-        state.compromise_depth = 2;
+        let mut state = AppState {
+            compromise_depth: 2,
+            ..AppState::default()
+        };
         state.failed_tools.insert("nuclei".to_owned());
         let mut smb_node = Node::new("10.0.0.5:445", NodeKind::Port);
         smb_node.metadata.insert("port".to_owned(), json!(445));

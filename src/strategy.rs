@@ -62,17 +62,10 @@ fn is_kubernetes_node(node: &Node) -> bool {
 }
 
 fn node_has_port(node: &Node, target_port: u16) -> bool {
-    if let Some(port_value) = node.metadata.get("port") {
-        if parse_port_value(port_value) == Some(target_port) {
-            return true;
-        }
-    }
-
-    if node.kind == NodeKind::Port && parse_port_from_label(&node.label) == Some(target_port) {
-        return true;
-    }
-
-    false
+    node.metadata
+        .get("port")
+        .is_some_and(|port| parse_port_value(port) == Some(target_port))
+        || (node.kind == NodeKind::Port && parse_port_from_label(&node.label) == Some(target_port))
 }
 
 fn parse_port_value(value: &Value) -> Option<u16> {

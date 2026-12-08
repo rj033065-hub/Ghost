@@ -99,11 +99,7 @@ fn main() -> Result<()> {
                 level: LogLevel::Info,
                 message: "Ghost demo mode started".to_owned(),
             });
-        let report_path = run_demo_pipeline(
-            &state,
-            Path::new("."),
-            Path::new("./report.md"),
-        )?;
+        let report_path = run_demo_pipeline(&state, Path::new("."), Path::new("./report.md"))?;
         open_in_default_browser(&report_path);
         println!("Demo report generated at {}", report_path.display());
         return Ok(());
@@ -286,11 +282,7 @@ fn handle_tick(state: &SharedAppState, reported_failed_tools: &mut HashSet<Strin
     Ok(())
 }
 
-fn flush_logs_to_file(
-    path: &Path,
-    logs: &[LogEntry],
-    flushed_count: &mut usize,
-) -> Result<()> {
+fn flush_logs_to_file(path: &Path, logs: &[LogEntry], flushed_count: &mut usize) -> Result<()> {
     if *flushed_count >= logs.len() {
         return Ok(());
     }

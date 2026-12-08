@@ -42,10 +42,7 @@ impl Task for ImpacketRunner {
             .lock()
             .map_err(|error| anyhow!("app state lock poisoned: {error}"))?;
 
-        let mut cred = Node::new(
-            "secretsdump:Administrator@SAM",
-            NodeKind::Credential,
-        );
+        let mut cred = Node::new("secretsdump:Administrator@SAM", NodeKind::Credential);
         cred.metadata
             .insert("tool".to_owned(), json!("impacket-secretsdump"));
         cred.metadata.insert("protocol".to_owned(), json!("smb"));
@@ -298,10 +295,9 @@ mod tests {
         {
             let guard = state.lock().expect("lock");
             assert!(guard.failed_tools.contains("BrokenTool"));
-            assert!(guard
-                .logs
-                .iter()
-                .any(|entry| entry.level == LogLevel::Error && entry.message.contains("BrokenTool")));
+            assert!(guard.logs.iter().any(
+                |entry| entry.level == LogLevel::Error && entry.message.contains("BrokenTool")
+            ));
             assert!(guard
                 .logs
                 .iter()

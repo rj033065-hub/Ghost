@@ -290,13 +290,11 @@ fn draw_node(buffer: &mut Buffer, rect: Rect, node: &Node, hovered: bool) {
     } else {
         node_color(node)
     };
-    let style = Style::default()
-        .fg(color)
-        .add_modifier(if hovered {
-            Modifier::BOLD
-        } else {
-            Modifier::empty()
-        });
+    let style = Style::default().fg(color).add_modifier(if hovered {
+        Modifier::BOLD
+    } else {
+        Modifier::empty()
+    });
     let horizontal = "-".repeat(rect.width.saturating_sub(2) as usize);
     buffer.set_string(rect.x, rect.y, format!("+{horizontal}+"), style);
 
@@ -427,10 +425,7 @@ mod tests {
         let mut buffer = Buffer::empty(area);
         SimpleGraph::new(&state.nodes, &state.edges).render(area, &mut buffer);
 
-        let has_edge_dots = buffer
-            .content
-            .iter()
-            .any(|cell| cell.symbol() == ".");
+        let has_edge_dots = buffer.content.iter().any(|cell| cell.symbol() == ".");
         assert!(has_edge_dots);
     }
 }

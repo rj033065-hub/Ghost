@@ -65,7 +65,7 @@ impl Ui {
         self.hovered_node = self
             .graph_node_rects
             .iter()
-            .find(|(_, rect)| contains(**rect, x, y))
+            .find(|(_, rect)| contains(*rect, x, y))
             .map(|(node_id, _)| *node_id);
     }
 
@@ -85,7 +85,12 @@ impl Ui {
         .flex(Flex::Start)
         .split(frame.area());
 
-        draw_logs(frame, panels[0], &state.logs, self.focus == Some(Focus::Logs));
+        draw_logs(
+            frame,
+            panels[0],
+            &state.logs,
+            self.focus == Some(Focus::Logs),
+        );
 
         let graph_block = panel("Graph [g]", self.focus == Some(Focus::Graph));
         let graph_area = graph_block.inner(panels[1]);
@@ -158,14 +163,12 @@ impl Ui {
 
         frame.render_widget(Clear, tooltip_area);
         frame.render_widget(
-            Paragraph::new(lines)
-                .wrap(Wrap { trim: true })
-                .block(
-                    Block::default()
-                        .title("Node details")
-                        .borders(Borders::ALL)
-                        .border_style(Style::default().fg(Color::Yellow)),
-                ),
+            Paragraph::new(lines).wrap(Wrap { trim: true }).block(
+                Block::default()
+                    .title("Node details")
+                    .borders(Borders::ALL)
+                    .border_style(Style::default().fg(Color::Yellow)),
+            ),
             tooltip_area,
         );
     }
@@ -173,7 +176,11 @@ impl Ui {
 
 fn tooltip_details(node: &Node) -> Vec<String> {
     if node.kind == NodeKind::Credential
-        && node.metadata.get("redacted").and_then(serde_json::Value::as_bool) == Some(true)
+        && node
+            .metadata
+            .get("redacted")
+            .and_then(serde_json::Value::as_bool)
+            == Some(true)
     {
         let mut details = node
             .metadata
@@ -240,7 +247,12 @@ pub(crate) fn ghost_status_line(state: &AppState) -> String {
     let target = state
         .nodes
         .iter()
-        .find(|node| matches!(node.kind, NodeKind::Domain | NodeKind::Ip | NodeKind::Service))
+        .find(|node| {
+            matches!(
+                node.kind,
+                NodeKind::Domain | NodeKind::Ip | NodeKind::Service
+            )
+        })
         .map_or("none", |node| node.label.as_str());
 
     let mut active_tools: Vec<&'static str> = state
