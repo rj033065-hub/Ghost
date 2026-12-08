@@ -1,0 +1,17 @@
+# Build artifacts
+/target/
+**/*.rs.bk
+
+# Ghost runtime & test artifacts
+/evidence/
+/report.md
+/ghost.log
+/mock_ssh/
+/mock_http/
+/rustup-init.exe
+
+# Editor & OS files
+/.idea/
+*.swp
+.DS_Store
+Thumbs.db
