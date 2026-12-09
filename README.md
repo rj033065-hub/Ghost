@@ -1,93 +1,110 @@
-# GHOST: An Autonomous Pentest Orchestrator
+# GHOST
 
-```text
-   _____ _    _ ____  _____ _______
-  / ____| |  | / __ \ / ____|__   __|
- | |  __| |__| | |  | | (___    | |
- | | |_ |  __  | |  | |\___ \   | |
- | |__| | |  | | |__| |____) |  | |
-  \_____|_|  |_|\____/|_____/   |_|
-```
+GHOST is a Rust terminal application for recording a target, viewing an asset graph, and producing a Markdown report. Its current tool runners and demo findings are simulated: it does **not** run Nmap, Nuclei, Impacket, or other scanners against a target. The `target` command only records the supplied host in the application state.
 
-![GHOST TUI in action](assets/ghost-tui-demo.gif)
+GHOST can optionally use a local Ollama service at `http://localhost:11434` to generate report summaries. If Ollama is unavailable, report summaries use a deterministic offline fallback.
 
-# GHOST: Autonomous Pentest Orchestrator
+> Only use security tools and test data you are authorized to handle. Treat generated findings and demo data as illustrative, not as results from a real scan.
 
-**GHOST** is a terminal-based, AI-driven penetration testing tool that automates the offensive security kill chain. Unlike traditional scanners that only report open ports, GHOST **thinks** like a human operator. It runs parallel reconnaissance swarms, pivots through compromised hosts, and uses a local LLM (Ollama) to contextualize findings and suggest the next most impactful actions.
+## Requirements
 
-## 🚀 Key Features
-
-*   **Parallel Swarm:** Orchestrates `nmap`, `subfinder`, and `nuclei` concurrently for faster reconnaissance.
-*   **Lateral Movement:** Automatically pivots through compromised hosts to discover internal subnets (SMB/NetBIOS pivoting).
-*   **Redacted Credential Harvesting:** Extracts variable names from `.env` and `wp-config.php` files without leaking actual secrets in the report.
-*   **Self-Healing Strategy:** If a tool fails, GHOST disables it and adjusts its LLM prompt context to avoid suggesting broken tools.
-*   **Adaptive Environment Detection:** Automatically switches strategies for Windows (Impacket), Kubernetes (KubeHunter), or Linux targets.
-*   **Ghost Mode:** Run unattended in the background with a minimal TUI status bar.
-*   **Professional Reporting:** Generates a Markdown report with an LLM-generated executive summary and embedded evidence.
-
-## 📸 Live Demo
-
-*(Place your 30-second TUI GIF here)*
-
-## 🛠️ Prerequisites
-
-GHOST is a Rust application that orchestrates external security tools and a local LLM. You will need:
-
-1.  **Rust Toolchain:** [Rustup](https://rustup.rs/)
-2.  **Ollama:** For local LLM inference ([ollama.com](https://ollama.com))
-3.  **Security Tools:**
-    *   `nmap`
-    *   `subfinder`
-    *   `nuclei`
-4.  **LLM Model:** `llama3` (or `mistral`/`codellama`)
-
-## 💻 Installation
+- Git
+- Rust stable and Cargo (installed with rustup)
+- A native C/C++ toolchain for your platform, required by some Rust dependencies when building from source
+- Optional: [Ollama](https://ollama.com/) with the `llama3` model for local AI-generated report summaries
 
 ### Windows (PowerShell)
 
-1.  **Install Rust:**
-    ```powershell
-    irm https://sh.rustup.rs -o rustup-init.exe; .\rustup-init.exe
-    ```
-2.  **Install Ollama:**
-    ```powershell
-    irm https://ollama.com/install.ps1 | iex
-    ```
-3.  **Pull the LLM Model:**
-    ```powershell
-    ollama pull llama3
-    ```
-4.  **Install Security Tools (via Chocolatey or Scoop):**
-    ```powershell
-    choco install nmap
-    # Subfinder and Nuclei can be downloaded from their respective GitHub releases
-    ```
+1. Install Git if it is not already available.
+2. Install Rust using the Windows installer from [rustup.rs](https://rustup.rs/). Do not run the Unix `curl | sh` installer in PowerShell.
+3. If Rust reports that the linker or Windows SDK is missing, install Visual Studio Build Tools with the **Desktop development with C++** workload.
+4. Open a new PowerShell window and install GHOST from the repository:
 
-### Linux (Ubuntu/Debian)
+```powershell
+cargo install --git https://github.com/rj033065-hub/Ghost.git --locked
+```
 
-1.  **Install Rust:**
-    ```bash
-    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-    ```
-2.  **Install Ollama:**
-    ```bash
-    curl -fsSL https://ollama.com/install.sh | sh
-    ```
-3.  **Pull the LLM Model:**
-    ```bash
-    ollama pull llama3
-    ```
-4.  **Install Security Tools:**
-    ```bash
-    sudo apt-get install nmap
-    # Subfinder and Nuclei can be downloaded from their respective GitHub releases
-    ```
+If PowerShell cannot find `cargo` or `ghost`, reopen the terminal after installation. Rustup normally adds `$env:USERPROFILE\.cargo\bin` to `PATH`; if needed, add that directory to your user `PATH`.
 
-### Building GHOST
+### Linux
 
-Once your prerequisites are installed, build GHOST from source:
+On Debian or Ubuntu, install Git and the native build tools first:
 
-```bash
-git clone https://github.com/your-username/ghost.git
-cd ghost
-cargo build --release
+```sh
+sudo apt update
+sudo apt install -y build-essential curl git
+```
+
+Install Rust with rustup, load Cargo into the current shell, and install GHOST:
+
+```sh
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+. "$HOME/.cargo/env"
+cargo install --git https://github.com/rj033065-hub/Ghost.git --locked
+```
+
+On other Linux distributions, install the equivalent C compiler, linker, Git, and curl packages before building. If `ghost` is not found after installation, ensure `$HOME/.cargo/bin` is on your `PATH` and open a new shell.
+
+### Install from a local checkout
+
+If you have already cloned the repository, run this from its root instead:
+
+```sh
+cargo install --path . --locked
+```
+
+In PowerShell, the same Cargo command works. To update a Git-based installation, run the `cargo install --git ... --locked --force` command again. To update a local-checkout installation, pull the latest source and rerun `cargo install --path . --locked --force`.
+
+## Verify and run
+
+```sh
+ghost --version
+ghost --help
+```
+
+To open the TUI with a recorded target:
+
+```sh
+ghost target localhost
+```
+
+This does not initiate a network scan. In the TUI, use `l`, `g`, and `i` to focus the Logs, Graph, and Actionable Intel panels; press `r` to generate a report; press `q` or `Esc` to quit.
+
+### Offline demo
+
+The demo creates `report.md` and an `evidence/` directory in the current working directory, and attempts to open the report in your default browser. Run it from a new directory if you do not want those files mixed with or overwriting files in your current directory.
+
+PowerShell:
+
+```powershell
+$demoDir = Join-Path $env:TEMP "ghost-demo"
+New-Item -ItemType Directory -Force $demoDir | Out-Null
+Set-Location $demoDir
+ghost --demo
+```
+
+Linux:
+
+```sh
+mkdir -p "$HOME/ghost-demo"
+cd "$HOME/ghost-demo"
+ghost --demo
+```
+
+The demo is offline and uses simulated findings. It may use Ollama on localhost for its report summary if the service is running.
+
+## Build, test, and lint from source
+
+From the repository root:
+
+```sh
+cargo fmt --all -- --check
+cargo test --locked
+cargo clippy --locked --all-targets --all-features -- -D warnings
+```
+
+Run the app directly from a checkout with `cargo run -- [OPTIONS]` (for example, `cargo run -- --demo`). Available options include `--report` to generate a report on exit and `--ghost` to enable Ghost Mode.
+
+## Contributing and license
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidance. GHOST is licensed under the [MIT License](LICENSE).
